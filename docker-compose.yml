@@ -1,12 +1,33 @@
-version: '3.8'
 
 services:
+
+  db:
+    image: mariadb:11
+    container_name: wordpress-db
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Define MARIADB_ROOT_PASSWORD en .env}
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Define MARIADB_PASSWORD en .env}
+    volumes:
+      - db_data:/var/lib/mysql
+    restart: always
 
   wordpress:
     image: wordpress:latest
     container_name: wordpress
+    depends_on:
+      - db
     ports:
       - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${MARIADB_PASSWORD:?Define MARIADB_PASSWORD en .env}
+      WORDPRESS_DB_NAME: wordpress
     volumes:
       - ./web:/var/www/html
     restart: always
+
+volumes:
+  db_data:
