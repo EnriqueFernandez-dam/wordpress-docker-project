@@ -171,10 +171,11 @@ vagrant provision
 # 📁 Estructura del proyecto
 
 ```
-ProyectoDocker/
+wordpress-docker-project/
 │
 ├── Vagrantfile
-├── docker-compose.yml
+├── docker-compose.yml     # WordPress + MariaDB
+├── .env.example           # plantilla de contraseñas (el .env real no se sube)
 ├── provision.sh
 │
 └── web/
@@ -183,21 +184,54 @@ ProyectoDocker/
 
 ---
 
+# 🔐 Variables de entorno (base de datos)
+
+El compose necesita dos contraseñas que **no** están en el repositorio. Se guardan en `.env`, que está en `.gitignore`:
+
+```bash
+cp .env.example .env
+# edita .env y pon tus propias contraseñas
+```
+
+Si ejecutas `vagrant up`, `provision.sh` crea el `.env` automáticamente con contraseñas aleatorias si todavía no existe.
+
+---
+
 # 🐳 Docker Compose
 
 ```yaml
-version: '3.8'
-
 services:
+
+  db:
+    image: mariadb:11
+    container_name: wordpress-db
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Define MARIADB_ROOT_PASSWORD en .env}
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Define MARIADB_PASSWORD en .env}
+    volumes:
+      - db_data:/var/lib/mysql
+    restart: always
 
   wordpress:
     image: wordpress:latest
     container_name: wordpress
+    depends_on:
+      - db
     ports:
       - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${MARIADB_PASSWORD:?Define MARIADB_PASSWORD en .env}
+      WORDPRESS_DB_NAME: wordpress
     volumes:
       - ./web:/var/www/html
     restart: always
+
+volumes:
+  db_data:
 ```
 
 ---
@@ -230,7 +264,8 @@ El script `provision.sh` automatiza:
 - Instalación de Docker
 - Instalación de Docker Compose
 - Clonado del repositorio
-- Despliegue de contenedores
+- Creación de `.env` con contraseñas aleatorias (si no existe)
+- Despliegue de contenedores (WordPress y MariaDB)
 
 ---
 
